@@ -490,6 +490,9 @@ export default function App() {
       {mostrarConfirmaciones && (
         <VerConfirmaciones rows={rowsOC} onClose={() => setMostrarConfirmaciones(false)} />
       )}
+      <footer className="aba-pie">
+        <b>ABA</b> · tu agente de abastecimiento · lee los ingresos y resultados de Calidad de los correos de Delphos a las 7 a. m. y a la 1:30 p. m., y avisa lo que aún no llega
+      </footer>
     </div>
   )
 }

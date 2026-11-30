@@ -182,6 +182,9 @@ export default function IngresosAlmacen({ perfil }) {
           </>
         )}
       </section>
+      <footer className="aba-pie">
+        <b>ABA</b> · tu agente de abastecimiento · prepara esta información de ingresos para Almacén
+      </footer>
     </div>
   )
 }
