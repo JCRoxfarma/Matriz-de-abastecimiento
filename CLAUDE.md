@@ -34,9 +34,9 @@ Cueto (Gestora de compra de materiales, jcueto@roxfarma.com), desde el
   la mañana" (6:52 a. m. L-V, aviso a Johany), "ABA ingresos de mediodía y
   alerta a almacén" (1:32 p. m. L-V, aviso a Johany + alerta a almacén),
   ambas con el modelo liviano (`docs/aba-rutina-diaria.md`), y "Seguimiento
-  diario OI" (7:38 a. m. L-V). Apagada: "Alerta de ingresos a almacén (ME)".
-  Por apagar por Johany (las creó ella): "Resumen diario de entregas" e
-  "Ingresos de producto terminado (Delphos)".
+  diario OI" (7:38 a. m. L-V). Apagadas el 30/11/2026: "Alerta de ingresos
+  a almacén (ME)", "Resumen diario de entregas" e "Ingresos de producto
+  terminado (Delphos)" (ABA ya hace lo mismo).
 
 # Seguimiento de materiales de empaque
 
