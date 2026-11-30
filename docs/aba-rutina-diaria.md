@@ -1,4 +1,4 @@
-# Propuesta: rutina diaria de ABA (30/11/2026, pendiente de aprobación)
+# Rutina diaria de ABA (aprobada por Johany el 30/11/2026, en prueba)
 
 Hoy hay 4 tareas programadas sueltas. Cada una arranca desde cero y paga
 su propio contexto. Consumo real de la última ejecución de cada una
@@ -48,3 +48,31 @@ lectura de ingresos de material de empaque, que hoy no existe.
 - Tareas: crear las 2 rutinas nuevas, probarlas primero solo con Johany y
   recién después apagar las 4 actuales.
 - Cambiar el modelo de una tarea solo con pedido expreso de Johany.
+
+## Lo aprobado (30/11/2026)
+
+Johany pidió leer los correos de ingreso a las 7 a. m. y a mediodía, y que
+ABA le avise por correo lo que aún no llega. Autorizó el modelo liviano
+(Sonnet 5.5) para las dos lecturas.
+
+- "ABA ingresos de la mañana" (`trig_01TEHU6zLGjo5EzmKS1hmGFS`, 6:52 a. m.
+  L-V): carga ingresos ME ("SA de ME a CDC", solo abre los N° que no existen),
+  ingresos y devoluciones PT (APT), resultados de Calidad desde el asunto
+  ("SA ME… - PRODUCTO APROBADO/RECHAZADO", los "SA MP" son materia prima y se
+  ignoran) y manda a Johany lo de hoy y lo atrasado que aún no llega.
+- "ABA ingresos de mediodía" (`trig_015zwXFu3dCQNAwfDpZuee4e`, 1:32 p. m.
+  L-V): lo mismo con los correos de la mañana, aviso a Johany de lo de hoy que
+  aún no llega y la alerta de almacén. En prueba, la alerta va solo a Johany
+  con asunto "PRUEBA"; la tarea anterior "Alerta de ingresos a almacén (ME)"
+  sigue enviando a almacén hasta que Johany apruebe.
+- Lo que falta llegar se calcula en SQL con el mismo reparto de la app (OC +
+  SKU, E01 antes que E02, la última entrega se queda con lo de más,
+  rechazados fuera, desmedro como recibido, OI cerradas con 90%): comparado
+  el 30/11/2026, coincide con la app en las 1,123 entregas.
+- La app reparte al abrirla los ingresos leídos de los correos, también los
+  de material de empaque (`sincronizarIngresos` en `importer.js`).
+- Al aprobar la prueba: la alerta de mediodía pasa a almacén con su copia
+  (rrupay@, gurodriguez@, dmachado@; CC jcueto@, cfalconi@, rramirez@) y se
+  apagan "Alerta de ingresos a almacén (ME)", "Resumen diario de entregas" e
+  "Ingresos de producto terminado (Delphos)". Las dos últimas las creó
+  Johany: solo ella puede apagarlas.

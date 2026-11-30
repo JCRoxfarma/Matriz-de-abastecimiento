@@ -34,7 +34,8 @@ Cueto (Gestora de compra de materiales, jcueto@roxfarma.com), desde el
   (atrasadas, solo a Johany, 8:55 a. m.), "Seguimiento diario OI" (7:38 a. m.
   L-V), "Ingresos de producto terminado (Delphos)" (7:13 p. m.), "Alerta de
   ingresos a almacén (ME)" (1:50 p. m. L-V, `docs/tarea-alerta-almacen.md`).
-  Propuesta de unificarlas en una rutina de ABA: `docs/aba-rutina-diaria.md`.
+  Nuevas rutinas de ABA en prueba desde el 30/11/2026 (ingresos de la
+  mañana y de mediodía, modelo liviano): `docs/aba-rutina-diaria.md`.
 
 # Seguimiento de materiales de empaque
 

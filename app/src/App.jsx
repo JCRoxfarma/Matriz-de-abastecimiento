@@ -11,7 +11,7 @@ import Icono from './Icono'
 import RangoFechas from './RangoFechas'
 import StockPT from './StockPT'
 import CoberturaPT from './CoberturaPT'
-import { sincronizarIngresosPT } from './lib/importer'
+import { sincronizarIngresos } from './lib/importer'
 import ExportButton from './ExportButton'
 import Explosion from './Explosion'
 import Indicadores from './Indicadores'
@@ -126,10 +126,10 @@ export default function App() {
     ;(async () => {
       try {
         const data = await fetchAll('programacion_oc', '*')
-        const recalculadas = await sincronizarIngresosPT(data)
+        const recalculadas = await sincronizarIngresos(data)
         if (recalculadas && vigente) cargar()
       } catch (e) {
-        console.error('No se pudieron repartir los ingresos de PT:', e)
+        console.error('No se pudieron repartir los ingresos leídos de los correos:', e)
       }
     })()
     return () => { vigente = false }

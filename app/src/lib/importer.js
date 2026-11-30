@@ -478,11 +478,13 @@ export async function recalcularEntregasDe(oc, sku) {
 // las entregas contra los ingresos guardados; donde no cuadra, vuelve a
 // repartir. Devuelve cuantos grupos recalculo.
 const PROV_PT = /cifarma|gab+lan/i
-export async function sincronizarIngresosPT(filasProgramacion) {
-  const pt = filasProgramacion.filter(r => PROV_PT.test(r.proveedor || ''))
-  if (!pt.length) return 0
-  const ocs = [...new Set(pt.map(r => r.oc))]
-  const eventos = await fetchAll('ingresos_sistema', 'oc,codigo,cantidad_ingresada,estado_ingreso_sistema', q => q.in('oc', ocs))
+// Reparte en sus entregas los ingresos que ABA carga leyendo los correos
+// de Delphos (producto terminado desde nov-2026 y material de empaque desde
+// dic-2026), sin esperar a que se suba un Excel. Solo recalcula las OC + SKU
+// cuyo total ingresado cambio (ingreso nuevo, o un lote que paso a Rechazado).
+export async function sincronizarIngresos(filasProgramacion) {
+  if (!filasProgramacion.length) return 0
+  const eventos = await fetchAll('ingresos_sistema', 'oc,codigo,cantidad_ingresada,estado_ingreso_sistema')
   const ingresado = new Map()
   for (const ev of eventos) {
     if (esRechazado(ev)) continue
@@ -490,7 +492,7 @@ export async function sincronizarIngresosPT(filasProgramacion) {
     ingresado.set(k, (ingresado.get(k) || 0) + (ev.cantidad_ingresada || 0))
   }
   const enEntregas = new Map()
-  for (const r of pt) {
+  for (const r of filasProgramacion) {
     const k = `${r.oc}|${r.sku}`
     enEntregas.set(k, (enEntregas.get(k) || 0) + (r.cant_ingresada || 0))
   }
@@ -503,3 +505,4 @@ export async function sincronizarIngresosPT(filasProgramacion) {
   }
   return n
 }
+export const sincronizarIngresosPT = sincronizarIngresos
