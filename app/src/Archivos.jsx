@@ -12,14 +12,15 @@ import { obtenerStockPT } from './lib/stockImporter'
 import { fetchAll } from './lib/importer'
 
 const fechaHora = s => new Date(s).toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-const TIPO = { programacion: 'OC programadas', ingresos: 'Ingresos reales' }
+const TIPO = { programacion: 'Programación OC y OI', ingresos: 'Ingresos reales' }
 
-function TarjetaArchivo({ u, titulo, boton, esEditor }) {
+function TarjetaArchivo({ u, titulo, desc, boton, esEditor }) {
   return (
     <div className="arch-card">
       <div className="arch-ico"><Icono nombre="excel" tam={26} /></div>
       <div className="arch-info">
         <h3>{titulo}</h3>
+        {desc && <div className="arch-desc">{desc}</div>}
         <div className="arch-arch">{u ? u.archivo : <span className="dim">Todavía no se ha subido</span>}</div>
         {u && <span className="arch-ok"><Icono nombre="check" tam={13} grosor={2.4} /> Actualizado</span>}
         {u && <div className="arch-fecha">Última actualización: {fechaHora(u.creado_en)}{u.filas != null ? ` · ${u.filas} filas` : ''}</div>}
@@ -70,20 +71,25 @@ export default function Archivos({ esEditor, espacio = 'ME', onImportado }) {
       </div>
       {err && <div className="empty">No se pudo cargar el historial: {err}</div>}
 
-      {/* Descarga de la programacion completa: sirve para los dos espacios
-          (OC y OI, material de empaque y producto terminado), por eso va
-          aqui y no dentro de Seguimiento OC. */}
-      <div className="arch-grid" style={{ marginBottom: 14 }}>
+      {/* Programacion de OC y OI: el mismo Excel trae material de empaque y
+          producto terminado (la app los separa), asi que subirlo y
+          descargarlo va en una seccion comun a los dos espacios. */}
+      <h3 className="arch-sec">Programación de OC y OI · material de empaque y producto terminado</h3>
+      <div className="arch-grid" style={{ marginBottom: 22 }}>
+        <TarjetaArchivo u={ultimo('programacion')} esEditor={esEditor} titulo="Subir programación"
+          desc="Tu Excel de OC y OI programadas, de material de empaque y de producto terminado. La app separa cada una en su espacio."
+          boton={<ImportButton onDone={despuesDeImportar} />} />
         <div className="arch-card">
           <div className="arch-ico"><Icono nombre="excel" tam={26} /></div>
           <div className="arch-info">
             <h3>Descargar programación completa</h3>
-            <div className="arch-arch">Todas las OC y OI, de material de empaque y de producto terminado, con el seguimiento al día y en el mismo formato de tu Excel.</div>
+            <div className="arch-desc">Todas las OC y OI, de material de empaque y de producto terminado, con el seguimiento al día y en el mismo formato de tu Excel.</div>
             <div className="arch-btn"><ExportButton /></div>
           </div>
         </div>
       </div>
 
+      <h3 className="arch-sec">{espacio === 'PT' ? 'Solo de producto terminado' : 'Solo de material de empaque'}</h3>
       {espacio === 'PT' ? (
         <>
           <div className="arch-grid">
@@ -107,14 +113,15 @@ export default function Archivos({ esEditor, espacio = 'ME', onImportado }) {
             </div>
           </div>
           <div className="pct" style={{ margin: '8px 2px 18px', whiteSpace: 'normal' }}>
-            Los ingresos de producto terminado no se suben: se leen de los correos de Delphos.
+            Los ingresos de producto terminado no se suben: ABA los lee de los correos de Delphos a las 7 a. m. y a la 1:30 p. m.
           </div>
         </>
       ) : (
         <>
           <div className="arch-grid">
-            <TarjetaArchivo u={ultimo('programacion')} esEditor={esEditor} titulo="Órdenes de compra programadas" boton={<ImportButton onDone={despuesDeImportar} />} />
-            <TarjetaArchivo u={ultimo('ingresos')} esEditor={esEditor} titulo="Ingresos reales a almacén" boton={<ImportIngresosButton onDone={despuesDeImportar} />} />
+            <TarjetaArchivo u={ultimo('ingresos')} esEditor={esEditor} titulo="Ingresos reales a almacén"
+              desc="Archivo de ingresos de material de empaque. ABA también los lee de los correos de Delphos a las 7 a. m. y a la 1:30 p. m.; súbelo para cuadrar."
+              boton={<ImportIngresosButton onDone={despuesDeImportar} />} />
           </div>
           <div className="pct" style={{ margin: '8px 2px 18px', whiteSpace: 'normal' }}>
             La explosión de materiales y el stock del sistema se cargan desde la pestaña Explosión de materiales.
