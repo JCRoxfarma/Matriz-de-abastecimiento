@@ -76,3 +76,11 @@ ABA le avise por correo lo que aún no llega. Autorizó el modelo liviano
   apagan "Alerta de ingresos a almacén (ME)", "Resumen diario de entregas" e
   "Ingresos de producto terminado (Delphos)". Las dos últimas las creó
   Johany: solo ella puede apagarlas.
+
+## En marcha (30/11/2026)
+
+- Prueba de la mañana: correcta (0.49 USD por ejecución; marcó 3 aprobados
+  de Calidad que el Excel aún no traía).
+- Prueba de mediodía: Johany la aprobó. Desde el 01/12/2026 la alerta a
+  almacén sale de "ABA ingresos de mediodía y alerta a almacén" con sus
+  destinatarios reales, y "Alerta de ingresos a almacén (ME)" quedó apagada.

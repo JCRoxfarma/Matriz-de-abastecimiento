@@ -30,12 +30,13 @@ Cueto (Gestora de compra de materiales, jcueto@roxfarma.com), desde el
   rutina que haga varias cosas en vez de muchas tareas sueltas, y un modelo
   liviano para lo rutinario (cambiar el modelo de una tarea solo si Johany
   lo pide). Lo que no necesita criterio lo hace la app.
-- **Tareas programadas vigentes (nov-2026):** "Resumen diario de entregas"
-  (atrasadas, solo a Johany, 8:55 a. m.), "Seguimiento diario OI" (7:38 a. m.
-  L-V), "Ingresos de producto terminado (Delphos)" (7:13 p. m.), "Alerta de
-  ingresos a almacén (ME)" (1:50 p. m. L-V, `docs/tarea-alerta-almacen.md`).
-  Nuevas rutinas de ABA en prueba desde el 30/11/2026 (ingresos de la
-  mañana y de mediodía, modelo liviano): `docs/aba-rutina-diaria.md`.
+- **Tareas programadas vigentes (desde el 30/11/2026):** "ABA ingresos de
+  la mañana" (6:52 a. m. L-V, aviso a Johany), "ABA ingresos de mediodía y
+  alerta a almacén" (1:32 p. m. L-V, aviso a Johany + alerta a almacén),
+  ambas con el modelo liviano (`docs/aba-rutina-diaria.md`), y "Seguimiento
+  diario OI" (7:38 a. m. L-V). Apagada: "Alerta de ingresos a almacén (ME)".
+  Por apagar por Johany (las creó ella): "Resumen diario de entregas" e
+  "Ingresos de producto terminado (Delphos)".
 
 # Seguimiento de materiales de empaque
 
