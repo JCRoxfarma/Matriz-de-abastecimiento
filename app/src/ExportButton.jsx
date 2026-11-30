@@ -17,7 +17,7 @@ export default function ExportButton() {
 
   return (
     <button className="btn" disabled={busy} onClick={handleClick}>
-      {busy ? 'Exportando...' : 'Exportar Excel'}
+      {busy ? 'Descargando...' : 'Descargar Excel'}
     </button>
   )
 }

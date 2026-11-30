@@ -201,7 +201,9 @@ de importaciones) (`app/src/lib/importer.js`), y:
   SKU + N° de entrega, cargada desde dos archivos de origen). El importador
   deduplica por `ID entrega` antes de calcular, quedándose con una copia.
   Lo mismo pasa con `ingresos_sistema`: deduplica por `numero_analisis`.
-- El botón **Exportar Excel** de la app (`app/src/lib/exporter.js`) genera
+- El botón **Descargar Excel** (tarjeta "Descargar programación completa"
+  de la pestaña **Archivos**, en los dos espacios; antes estaba en Seguimiento
+  OC y parecía solo de material de empaque) (`app/src/lib/exporter.js`) genera
   una copia nueva de `programacion_oc` en el mismo formato del Excel
   original, con los datos y el seguimiento más al día. Es de un solo
   sentido (base de datos → Excel): el archivo de Johany no se actualiza

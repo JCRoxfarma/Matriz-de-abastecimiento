@@ -12,7 +12,6 @@ import RangoFechas from './RangoFechas'
 import StockPT from './StockPT'
 import CoberturaPT from './CoberturaPT'
 import { sincronizarIngresos } from './lib/importer'
-import ExportButton from './ExportButton'
 import Explosion from './Explosion'
 import Indicadores from './Indicadores'
 import SeguimientoOI from './SeguimientoOI'
@@ -381,7 +380,6 @@ export default function App() {
             <div className="oc-card-h">
               <h2><Icono nombre="carrito" tam={22} /> Órdenes de compra</h2>
               <div className="oc-acc">
-                <ExportButton />
                 {esEditor && <button className="btn" onClick={() => setMostrarComunicar(true)}><Icono nombre="camion" tam={16} /> Comunicar a almacén</button>}
                 <button className="btn" onClick={() => setMostrarConfirmaciones(true)}><Icono nombre="lista" tam={16} /> Ver confirmaciones</button>
                 {esEditor && <button className="btn act" onClick={() => setMostrarEnviar(true)}><Icono nombre="campana" tam={16} /> Enviar recordatorios</button>}

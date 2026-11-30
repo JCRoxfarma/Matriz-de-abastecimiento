@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fmt, fdate } from './lib/derive'
 import Icono from './Icono'
 import ImportButton from './ImportButton'
+import ExportButton from './ExportButton'
 import ImportIngresosButton from './ImportIngresosButton'
 import { listarImportaciones } from './lib/importaciones'
 import StockButton from './StockButton'
@@ -68,6 +69,20 @@ export default function Archivos({ esEditor, espacio = 'ME', onImportado }) {
         </div>
       </div>
       {err && <div className="empty">No se pudo cargar el historial: {err}</div>}
+
+      {/* Descarga de la programacion completa: sirve para los dos espacios
+          (OC y OI, material de empaque y producto terminado), por eso va
+          aqui y no dentro de Seguimiento OC. */}
+      <div className="arch-grid" style={{ marginBottom: 14 }}>
+        <div className="arch-card">
+          <div className="arch-ico"><Icono nombre="excel" tam={26} /></div>
+          <div className="arch-info">
+            <h3>Descargar programación completa</h3>
+            <div className="arch-arch">Todas las OC y OI, de material de empaque y de producto terminado, con el seguimiento al día y en el mismo formato de tu Excel.</div>
+            <div className="arch-btn"><ExportButton /></div>
+          </div>
+        </div>
+      </div>
 
       {espacio === 'PT' ? (
         <>
