@@ -35,7 +35,8 @@ Cueto (Gestora de compra de materiales, jcueto@roxfarma.com), desde el
   la mañana" (6:52 a. m. L-V, aviso a Johany), "ABA ingresos de mediodía y
   alerta a almacén" (1:32 p. m. L-V, aviso a Johany + alerta a almacén),
   ambas con el modelo liviano (`docs/aba-rutina-diaria.md`), y "Seguimiento
-  diario OI" (7:38 a. m. L-V). Apagadas el 30/11/2026: "Alerta de ingresos
+  diario OI" (7:38 a. m. L-V; desde el 30/11/2026 revisa solo 7 días de
+  correos para bajar consumo). Apagadas el 30/11/2026: "Alerta de ingresos
   a almacén (ME)", "Resumen diario de entregas" e "Ingresos de producto
   terminado (Delphos)" (ABA ya hace lo mismo).
 
@@ -62,7 +63,10 @@ empaque. La usan compras, planeamiento y almacén.
   llegar, confirmada). No ve precios, gestión, stock, explosión ni archivos, y
   no edita. Protección en la base (`supabase/almacen.sql`): todas las
   tablas se leen solo si `es_interno()` (editor o lector); almacén lee
-  únicamente la función `ingresos_almacen()`. Cuenta: almacen@roxfarma.com
+  únicamente la función `ingresos_almacen()`, que desde el 30/11/2026
+  calcula lo por llegar directo de `ingresos_sistema` (mismo reparto que la
+  app; `supabase/almacen_ingresos_frescos.sql`), así refleja al instante lo
+  que ABA lee de los correos. Cuenta: almacen@roxfarma.com
   (compartida por Almacén, creada el 27/11/2026).
 - **Todo gratis**: Supabase (base de datos) y Vercel (hosting), ambos en su
   capa gratuita.
