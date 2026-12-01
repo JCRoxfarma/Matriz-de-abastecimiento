@@ -8,20 +8,20 @@ import Icono from './Icono'
 
 const ETAPA_SHORT = {
   1: 'Producción', 2: 'Recojo', 3: 'En tránsito', 4: 'Documentos',
-  5: 'Numeración', 6: 'Pago', 7: 'Desaduanaje', 8: 'Ingreso', 9: 'Completado',
+  5: 'Numeración', 6: 'Pago', 7: 'Desaduanaje', 8: 'Ingreso', 9: 'Completado', 10: 'Anulada',
 }
 
 // Grupos de las 4 tarjetas de arriba (clic = filtrar la tabla). El detalle
 // por etapa esta en el desplegable de etapas.
 const GRUPOS = {
-  abiertas: r => r.etapa !== 9,
+  abiertas: r => r.etapa < 9,
   prod: r => r.etapa === 1,
   trans: r => r.etapa === 2 || r.etapa === 3,
   nac: r => r.etapa >= 4 && r.etapa <= 8,
 }
 
 const ETAPA_ICON = {
-  1: '🏭', 2: '🚛', 3: '🚢', 4: '📄', 5: '📋', 6: '💰', 7: '🏛', 8: '📦', 9: '✅',
+  1: '🏭', 2: '🚛', 3: '🚢', 4: '📄', 5: '📋', 6: '💰', 7: '🏛', 8: '📦', 9: '✅', 10: '🚫',
 }
 
 // Las primeras columnas (fijo = ancho en px) quedan inmoviles a la
@@ -189,7 +189,9 @@ export default function SeguimientoOI({ categoria = '' }) {
       if (r.id_entrega !== id) return r
       // Si cambio la fecha o el ajuste de cantidad, se recalculan saldo y
       // estado igual que al cargar (enrich).
-      const base = ocPatch && Object.keys(ocPatch).length ? enrich({ ...r, estado_gestion: r.estadoGestionBase, ...ocPatch }) : r
+      const base = ocPatch && Object.keys(ocPatch).length
+        ? { ...enrich({ ...r, estado_gestion: r.estadoGestionBase, ...ocPatch }), estadoGestionBase: 'estado_gestion' in ocPatch ? ocPatch.estado_gestion : r.estadoGestionBase }
+        : r
       const newSeg = { ...(r.seg || {}), ...segPatch }
       const etapa = calcularEtapa(newSeg, base)
       const eta = newSeg.eta || null
@@ -203,14 +205,14 @@ export default function SeguimientoOI({ categoria = '' }) {
       case 'etapa': {
         const total = 8
         const done = Math.min(r.etapa - 1, total)
-        const pct = r.etapa === 9 ? 100 : Math.round((done / total) * 100)
-        const color = r.etapa === 9 ? 'var(--grn)' : r.etapa >= 6 ? 'var(--amb)' : 'var(--blu)'
+        const pct = r.etapa >= 9 ? 100 : Math.round((done / total) * 100)
+        const color = r.etapa === 10 ? 'var(--gry)' : r.etapa === 9 ? 'var(--grn)' : r.etapa >= 6 ? 'var(--amb)' : 'var(--blu)'
         return (
           <div className="oi-etapa-cell">
             <div className="oi-etapa-top">
               <span className="oi-etapa-icon">{ETAPA_ICON[r.etapa]}</span>
               <span className="oi-etapa-name">{ETAPA_SHORT[r.etapa]}</span>
-              <span className="oi-etapa-num">{r.etapa === 9 ? '✓' : `${r.etapa}/8`}</span>
+              <span className="oi-etapa-num">{r.etapa === 9 ? '✓' : r.etapa === 10 ? 'anulada' : `${r.etapa}/8`}</span>
             </div>
             <div className="oi-etapa-bar">
               {Array.from({ length: total }, (_, i) => (
@@ -299,7 +301,7 @@ export default function SeguimientoOI({ categoria = '' }) {
               </select>
               <select value={fEtapa} onChange={e => { setFEtapa(e.target.value); setFGrupo('') }}>
                 <option value="">Todas las etapas</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(e => <option key={e} value={e}>{ETAPA_SHORT[e]}</option>)}
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(e => <option key={e} value={e}>{ETAPA_SHORT[e]}</option>)}
               </select>
               <select value={fMes} onChange={e => setFMes(e.target.value)} title="Mes de la fecha programada de ingreso">
                 <option value="">Todos los meses</option>

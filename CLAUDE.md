@@ -85,6 +85,10 @@ empaque. La usan compras, planeamiento y almacén.
   (copia el cuerpo y abre `mailto:` con destinatario, CC y asunto). Ver
   `app/src/lib/borradores.js`. Al preparar un correo se registra en "Últimos
   envíos". Siempre va CC a rramirez@roxfarma.com.
+- En el panel de cada OI hay **Anular OI** / **Reabrir OI** (30/11/2026,
+  igual que "Anular orden" en OC): pone `estado_gestion` = 'Orden Anulada'; la
+  OI sale con etapa "Anulada" (etapa 10 en `calcularEtapa`) y deja de contar
+  como pendiente.
 - En **Seguimiento OI** el botón **Solicitar estatus a proveedores** abre la
   misma pantalla (`EnviarRecordatorios` con `tipo="oi"`) con otro correo:
   estado de la OI, si la producción terminó, fecha de embarque (ETD) y ETA,

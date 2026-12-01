@@ -19,6 +19,8 @@ export function etapasVisibles(incoterm) {
 }
 
 export function calcularEtapa(seg, row) {
+  // OI anulada (Orden Anulada desde el panel): ya no sigue ninguna etapa.
+  if (row && row.estado_gestion === 'Orden Anulada') return 10
   if (row && (row.fecha_real_ingreso || (!row.abierto && row.cant_ingresada > 0))) return 9
   if (!seg) return 1
   const inc = seg.incoterm
@@ -38,6 +40,7 @@ export function calcularEtapa(seg, row) {
 
 export function etapaLabel(n) {
   if (n === 9) return 'Completado'
+  if (n === 10) return 'Anulada'
   return ETAPAS.find(e => e.n === n)?.l || ''
 }
 

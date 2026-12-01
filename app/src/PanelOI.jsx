@@ -115,6 +115,25 @@ export default function PanelOI({ row, esEditor, onClose, onSaved }) {
     setSaving(false)
   }
 
+  const anulada = row.estado_gestion === 'Orden Anulada'
+
+  // Anular la OI (igual que "Anular orden" en Seguimiento OC): deja de
+  // contar como pendiente en la app, en los avisos de ABA y en almacén.
+  async function anular() {
+    if (!confirm('¿Anular esta OI? Ya no aparecerá como pendiente ni en los avisos a almacén.')) return
+    const ocPatch = { estado_gestion: 'Orden Anulada', reabierta: false }
+    const { error } = await supabase.from('programacion_oc').update(ocPatch).eq('id_entrega', row.id_entrega)
+    if (error) { alert('No se pudo anular: ' + error.message); return }
+    onSaved({}, ocPatch)
+  }
+
+  async function reabrir() {
+    const ocPatch = { estado_gestion: 'En seguimiento', reabierta: true }
+    const { error } = await supabase.from('programacion_oc').update(ocPatch).eq('id_entrega', row.id_entrega)
+    if (error) { alert('No se pudo reabrir: ' + error.message); return }
+    onSaved({}, ocPatch)
+  }
+
   function stepClass(n) {
     if (etapaActual > n) return 'oi-step done'
     if (etapaActual === n) return 'oi-step active'
@@ -409,6 +428,26 @@ export default function PanelOI({ row, esEditor, onClose, onSaved }) {
               ))}
             </div>
           </div>
+
+          {esEditor && (
+            <div className="sec">
+              <h3>Anulación de la OI</h3>
+              {anulada ? (
+                <>
+                  <div className="lock">
+                    <div className="lockt">OI anulada</div>
+                    <div className="lockd">Esta OI ya no cuenta como pendiente. Si se anuló por error, puedes reabrirla.</div>
+                  </div>
+                  <button className="reab" onClick={reabrir}>Reabrir OI</button>
+                </>
+              ) : (
+                <>
+                  <div className="hint" style={{ marginBottom: 8 }}>Si la OI se canceló con el proveedor, anúlala para que deje de salir como pendiente.</div>
+                  <button className="reab" style={{ color: 'var(--red)', borderColor: 'var(--red)' }} onClick={anular}>Anular OI</button>
+                </>
+              )}
+            </div>
+          )}
 
           {esEditor && (
             <button className="save" onClick={guardar} disabled={saving}>
