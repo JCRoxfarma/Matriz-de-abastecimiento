@@ -485,20 +485,29 @@ const PROV_PT = /cifarma|gab+lan/i
 export async function sincronizarIngresos(filasProgramacion) {
   if (!filasProgramacion.length) return 0
   const eventos = await fetchAll('ingresos_sistema', 'oc,codigo,cantidad_ingresada,estado_ingreso_sistema')
+  // Por OC + SKU: lo ingresado valido y lo rechazado por Calidad. Si un
+  // ingreso pasa a Rechazado (ABA lo lee del correo "PRODUCTO DESAPROBADO"),
+  // lo ingresado baja y lo rechazado sube: hay que repartir de nuevo, aunque
+  // ya no quede ningun ingreso valido de esa OC + SKU.
   const ingresado = new Map()
+  const rechazado = new Map()
   for (const ev of eventos) {
-    if (esRechazado(ev)) continue
     const k = `${ev.oc}|${ev.codigo}`
-    ingresado.set(k, (ingresado.get(k) || 0) + (ev.cantidad_ingresada || 0))
+    const m = esRechazado(ev) ? rechazado : ingresado
+    m.set(k, (m.get(k) || 0) + (ev.cantidad_ingresada || 0))
   }
   const enEntregas = new Map()
+  const rechEntregas = new Map()
   for (const r of filasProgramacion) {
     const k = `${r.oc}|${r.sku}`
     enEntregas.set(k, (enEntregas.get(k) || 0) + (r.cant_ingresada || 0))
+    rechEntregas.set(k, (rechEntregas.get(k) || 0) + (r.cant_rechazada || 0))
   }
   let n = 0
-  for (const [k, total] of ingresado) {
-    if (!enEntregas.has(k) || Math.abs((enEntregas.get(k) || 0) - total) < 0.001) continue
+  for (const [k, actual] of enEntregas) {
+    const okIng = Math.abs(actual - (ingresado.get(k) || 0)) < 0.001
+    const okRech = Math.abs((rechEntregas.get(k) || 0) - (rechazado.get(k) || 0)) < 0.001
+    if (okIng && okRech) continue
     const [oc, sku] = k.split('|')
     await recalcularEntregasDe(Number(oc), sku)
     n++
