@@ -21,7 +21,8 @@ Cueto (Gestora de compra de materiales, jcueto@roxfarma.com), desde el
   a tiempo = llegó el día comprometido o antes, completo = 95% o más, meta
   90%; OI se cierra sola con 90% recibido, OC solo a mano con margen 8%;
   desmedro en tránsito cuenta como recibido; lote rechazado no cuenta como
-  ingresado; Cerrado / Orden Anulada no cuentan como pendientes.
+  ingresado (todo correo de Calidad que diga DESAPROBADO o RECHAZADO se
+  marca Rechazado al momento, sin esperar el Excel); Cerrado / Orden Anulada no cuentan como pendientes.
 - **Correos:** a proveedores siempre con CC rramirez@roxfarma.com; los arma
   la app y Johany los envía (TI no aprobó envío desde la app). Lo que ABA
   envía solo usa el conector de Microsoft 365, que no admite estilos HTML:
