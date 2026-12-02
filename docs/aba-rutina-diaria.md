@@ -84,3 +84,7 @@ ABA le avise por correo lo que aún no llega. Autorizó el modelo liviano
 - Prueba de mediodía: Johany la aprobó. Desde el 01/12/2026 la alerta a
   almacén sale de "ABA ingresos de mediodía y alerta a almacén" con sus
   destinatarios reales, y "Alerta de ingresos a almacén (ME)" quedó apagada.
+- 02/12/2026: Calidad escribe los rechazos como "PRODUCTO DESAPROBADO" (no
+  "RECHAZADO"), por eso el rechazo de ME0260001371 (ROPSIL, OC 2600003168)
+  no se leyó. Se marcó Rechazado a mano y las dos rutinas ahora buscan
+  APROBADO, DESAPROBADO y RECHAZADO (DESAPROBADO o RECHAZADO = Rechazado).
