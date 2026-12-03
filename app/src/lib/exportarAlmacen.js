@@ -1,6 +1,4 @@
 import ExcelJS from 'exceljs'
-import { fetchAll } from './importer'
-import { CERRADAS } from './derive'
 
 function descargarBlob(blob, nombre) {
   const url = URL.createObjectURL(blob)
@@ -30,37 +28,32 @@ export function nombreMes(clave) {
   return `${nombre.charAt(0).toUpperCase()}${nombre.slice(1)} ${y}`
 }
 
-export async function exportarCuadroAlmacen(mesesSel) {
+// Filas del Cuadro Almacen: todas las entregas con fecha (las ya ingresadas
+// y las pendientes), menos las anuladas. Recibe las filas ya calculadas de la
+// app (enrich), asi respeta el espacio, rechazos, desmedro y tolerancia OI.
+export function cuadroAlmacenFilas(rows) {
+  return rows
+    .filter(r => (r.fecha_confirmada || r.fecha_programada_ingreso) && r.estado_gestion !== 'Orden Anulada')
+    .map(r => ({
+      ...r,
+      fechaEfectiva: r.fecha_confirmada || r.fecha_programada_ingreso,
+      pendiente: !!r.abierto,
+      estadoAlmacen: r.abierto ? 'PENDIENTE' : 'INGRESADO',
+    }))
+    .sort((a, b) => a.fechaEfectiva.localeCompare(b.fechaEfectiva) || (a.proveedor || '').localeCompare(b.proveedor || ''))
+}
+
+export async function exportarCuadroAlmacen(rows, mesesSel) {
   const meses = [...new Set(Array.isArray(mesesSel) ? mesesSel : [mesesSel])].filter(Boolean).sort()
   if (meses.length === 0) throw new Error('Elige al menos un mes')
-  const data = await fetchAll('programacion_oc',
-    'sku,descripcion,cant_programada,cant_ingresada,ajuste_cantidad,fecha_programada_ingreso,fecha_confirmada,proveedor,fecha_real_ingreso,estado_gestion')
-
-  const todos = data
-    .filter(r => {
-      const fechaEfectiva = r.fecha_confirmada || r.fecha_programada_ingreso
-      if (!fechaEfectiva) return false
-      if (!meses.includes(fechaEfectiva.slice(0, 7))) return false
-      const prog = (r.cant_programada || 0) + (r.ajuste_cantidad || 0)
-      const saldo = Math.max(0, prog - (r.cant_ingresada || 0))
-      if (saldo <= 0) return false
-      if (CERRADAS.includes(r.estado_gestion)) return false
-      return true
-    })
-    .map(r => {
-      const prog = (r.cant_programada || 0) + (r.ajuste_cantidad || 0)
-      const saldo = Math.max(0, prog - (r.cant_ingresada || 0))
-      const fechaEfectiva = r.fecha_confirmada || r.fecha_programada_ingreso
-      return { ...r, saldo, progEfectivo: prog, fechaEfectiva }
-    })
-    .sort((a, b) => (a.fechaEfectiva || '').localeCompare(b.fechaEfectiva || ''))
+  const todos = cuadroAlmacenFilas(rows).filter(r => meses.includes(r.fechaEfectiva.slice(0, 7)))
 
   const wb = new ExcelJS.Workbook()
   for (const mesClave of meses) {
-    const pendientes = todos.filter(r => r.fechaEfectiva.slice(0, 7) === mesClave)
+    const entregas = todos.filter(r => r.fechaEfectiva.slice(0, 7) === mesClave)
     const ws = wb.addWorksheet(nombreMes(mesClave).slice(0, 31))
 
-    ws.mergeCells('A1:I1')
+    ws.mergeCells('A1:J1')
     ws.getCell('A1').value = 'CUADRO DE INGRESOS DE MATERIAL DE EMPAQUE Y ENVASE'
     ws.getCell('A1').font = { bold: true, size: 13 }
 
@@ -73,7 +66,7 @@ export async function exportarCuadroAlmacen(mesesSel) {
     ws.getCell('C4').value = 'Johany Cueto Malpartida'
 
     const filaHeader = 6
-    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD PROGRAMADA', 'INGRESADO', 'SALDO PENDIENTE', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'OBSERVACIONES']
+    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD PROGRAMADA', 'INGRESADO', 'SALDO PENDIENTE', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'ESTADO', 'OBSERVACIONES']
     const headerRow = ws.getRow(filaHeader)
     columnas.forEach((c, i) => {
       const cell = headerRow.getCell(i + 1)
@@ -82,25 +75,31 @@ export async function exportarCuadroAlmacen(mesesSel) {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E78' } }
     })
 
-    pendientes.forEach((r, i) => {
+    entregas.forEach((r, i) => {
       const row = ws.getRow(filaHeader + 1 + i)
       row.values = [
         r.sku,
         r.descripcion,
         r.progEfectivo,
         r.cant_ingresada || 0,
-        r.saldo,
+        r.pendiente ? r.saldo_pendiente : 0,
         'UNIDAD',
         r.fechaEfectiva ? new Date(r.fechaEfectiva + 'T00:00:00') : null,
         r.proveedor,
-        r.fecha_real_ingreso ? `Ingreso parcial: ${fdate(r.fecha_real_ingreso)}`
+        r.estadoAlmacen,
+        !r.pendiente ? (r.fecha_real_ingreso ? `Ingresó el ${fdate(r.fecha_real_ingreso)}` : null)
+          : r.rechazoPend ? 'Reposición por rechazo de calidad'
+          : (r.cant_ingresada || 0) > 0 ? `Ingreso parcial${r.fecha_real_ingreso ? ': ' + fdate(r.fecha_real_ingreso) : ''}`
           : r.fecha_confirmada ? 'Fecha confirmada por proveedor' : null,
       ]
+      const est = row.getCell(9)
+      est.font = { bold: true, color: { argb: r.pendiente ? 'FF9C5700' : 'FF1E6B3A' } }
+      est.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r.pendiente ? 'FFFFF2CC' : 'FFE2F0D9' } }
     })
 
     ws.columns = [
       { width: 16 }, { width: 42 }, { width: 20 }, { width: 14 }, { width: 18 },
-      { width: 10 }, { width: 22 }, { width: 26 }, { width: 30 },
+      { width: 10 }, { width: 22 }, { width: 26 }, { width: 14 }, { width: 34 },
     ]
     ws.getColumn(7).numFmt = 'dd/mm/yyyy'
     ws.views = [{ state: 'frozen', ySplit: filaHeader }]
