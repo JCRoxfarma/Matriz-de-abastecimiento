@@ -67,7 +67,7 @@ export default function ComunicarAlmacen({ rows, onClose }) {
         </div>
         <div className="mdl-b">
           <div className="hint" style={{ marginBottom: 14 }}>
-            Todo lo que llega en el mes, con su estado: INGRESADO o PENDIENTE. Elige uno o varios meses y genera el Cuadro Almacén para enviarlo (una hoja por mes).
+            Todo lo que llega en el mes, con su estado: INGRESADO (con la cantidad que ingresó) o PENDIENTE (con la cantidad programada). Elige uno o varios meses y genera el Cuadro Almacén para enviarlo (una hoja por mes).
           </div>
 
           <div className="mdl-ctrl">
@@ -111,7 +111,7 @@ export default function ComunicarAlmacen({ rows, onClose }) {
                 <thead>
                   <tr>
                     <th>SKU</th><th>Material</th><th>Proveedor</th>
-                    <th>Programado</th><th>Ingresado</th><th>Saldo</th><th>F. ingreso</th><th>Estado</th>
+                    <th>Cantidad</th><th>F. ingreso</th><th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -120,9 +120,7 @@ export default function ComunicarAlmacen({ rows, onClose }) {
                       <td>{r.sku}</td>
                       <td>{r.descripcion}</td>
                       <td>{r.proveedor}</td>
-                      <td style={{ textAlign: 'right' }}>{fmt(r.progEfectivo || r.cant_programada)}</td>
-                      <td style={{ textAlign: 'right' }}>{fmt(r.cant_ingresada || 0)}</td>
-                      <td style={{ textAlign: 'right', fontWeight: 500 }}>{fmt(r.saldo_pendiente)}</td>
+                      <td style={{ textAlign: 'right', fontWeight: 500 }}>{fmt(r.cantidad)}</td>
                       <td>{fdate(r.fechaEfectiva)}{r.fecha_confirmada ? ' ✓' : ''}</td>
                       <td>{r.pendiente
                         ? <span className="tag t-amb">PENDIENTE</span>

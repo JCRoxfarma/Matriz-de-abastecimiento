@@ -39,6 +39,8 @@ export function cuadroAlmacenFilas(rows) {
       fechaEfectiva: r.fecha_confirmada || r.fecha_programada_ingreso,
       pendiente: !!r.abierto,
       estadoAlmacen: r.abierto ? 'PENDIENTE' : 'INGRESADO',
+      // Una sola cantidad: lo que ingreso si ya ingreso, si no lo programado.
+      cantidad: r.abierto ? r.progEfectivo : (r.cant_ingresada || 0),
     }))
     .sort((a, b) => a.fechaEfectiva.localeCompare(b.fechaEfectiva) || (a.proveedor || '').localeCompare(b.proveedor || ''))
 }
@@ -53,7 +55,7 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
     const entregas = todos.filter(r => r.fechaEfectiva.slice(0, 7) === mesClave)
     const ws = wb.addWorksheet(nombreMes(mesClave).slice(0, 31))
 
-    ws.mergeCells('A1:J1')
+    ws.mergeCells('A1:H1')
     ws.getCell('A1').value = 'CUADRO DE INGRESOS DE MATERIAL DE EMPAQUE Y ENVASE'
     ws.getCell('A1').font = { bold: true, size: 13 }
 
@@ -66,7 +68,7 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
     ws.getCell('C4').value = 'Johany Cueto Malpartida'
 
     const filaHeader = 6
-    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD PROGRAMADA', 'INGRESADO', 'SALDO PENDIENTE', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'ESTADO', 'OBSERVACIONES']
+    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'ESTADO', 'OBSERVACIONES']
     const headerRow = ws.getRow(filaHeader)
     columnas.forEach((c, i) => {
       const cell = headerRow.getCell(i + 1)
@@ -80,28 +82,27 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
       row.values = [
         r.sku,
         r.descripcion,
-        r.progEfectivo,
-        r.cant_ingresada || 0,
-        r.pendiente ? r.saldo_pendiente : 0,
+        r.cantidad,
         'UNIDAD',
         r.fechaEfectiva ? new Date(r.fechaEfectiva + 'T00:00:00') : null,
         r.proveedor,
         r.estadoAlmacen,
         !r.pendiente ? (r.fecha_real_ingreso ? `Ingresó el ${fdate(r.fecha_real_ingreso)}` : null)
           : r.rechazoPend ? 'Reposición por rechazo de calidad'
-          : (r.cant_ingresada || 0) > 0 ? `Ingreso parcial${r.fecha_real_ingreso ? ': ' + fdate(r.fecha_real_ingreso) : ''}`
+          : (r.cant_ingresada || 0) > 0 ? `Ingreso parcial: ${(r.cant_ingresada || 0).toLocaleString('en-US')}${r.fecha_real_ingreso ? ' el ' + fdate(r.fecha_real_ingreso) : ''}`
           : r.fecha_confirmada ? 'Fecha confirmada por proveedor' : null,
       ]
-      const est = row.getCell(9)
+      const est = row.getCell(7)
       est.font = { bold: true, color: { argb: r.pendiente ? 'FF9C5700' : 'FF1E6B3A' } }
       est.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: r.pendiente ? 'FFFFF2CC' : 'FFE2F0D9' } }
     })
 
     ws.columns = [
-      { width: 16 }, { width: 42 }, { width: 20 }, { width: 14 }, { width: 18 },
+      { width: 16 }, { width: 42 }, { width: 14 },
       { width: 10 }, { width: 22 }, { width: 26 }, { width: 14 }, { width: 34 },
     ]
-    ws.getColumn(7).numFmt = 'dd/mm/yyyy'
+    ws.getColumn(3).numFmt = '#,##0'
+    ws.getColumn(5).numFmt = 'dd/mm/yyyy'
     ws.views = [{ state: 'frozen', ySplit: filaHeader }]
   }
 
