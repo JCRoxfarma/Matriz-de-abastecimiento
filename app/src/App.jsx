@@ -480,7 +480,7 @@ export default function App() {
       )}
 
       {mostrarComunicar && (
-        <ComunicarAlmacen rows={rowsOC} onClose={() => setMostrarComunicar(false)} />
+        <ComunicarAlmacen rows={rowsCat} onClose={() => setMostrarComunicar(false)} />
       )}
 
       {mostrarEnviar && (

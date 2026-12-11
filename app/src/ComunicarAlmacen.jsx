@@ -118,7 +118,7 @@ export default function ComunicarAlmacen({ rows, onClose }) {
                   {visibles.map(r => (
                     <tr key={r.id_entrega}>
                       <td>{r.sku}</td>
-                      <td>{r.descripcion}</td>
+                      <td>{r.origen === 'Importado' && <span className="tag t-blu" style={{ marginRight: 6 }}>OI</span>}{r.descripcion}</td>
                       <td>{r.proveedor}</td>
                       <td style={{ textAlign: 'right', fontWeight: 500 }}>{fmt(r.cantidad)}</td>
                       <td>{fdate(r.fechaEfectiva)}{r.fecha_confirmada ? ' ✓' : ''}</td>

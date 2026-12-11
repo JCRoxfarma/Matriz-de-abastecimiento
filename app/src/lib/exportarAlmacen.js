@@ -55,7 +55,7 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
     const entregas = todos.filter(r => r.fechaEfectiva.slice(0, 7) === mesClave)
     const ws = wb.addWorksheet(nombreMes(mesClave).slice(0, 31))
 
-    ws.mergeCells('A1:H1')
+    ws.mergeCells('A1:I1')
     ws.getCell('A1').value = 'CUADRO DE INGRESOS DE MATERIAL DE EMPAQUE Y ENVASE'
     ws.getCell('A1').font = { bold: true, size: 13 }
 
@@ -68,7 +68,7 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
     ws.getCell('C4').value = 'Johany Cueto Malpartida'
 
     const filaHeader = 6
-    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'ESTADO', 'OBSERVACIONES']
+    const columnas = ['CODIGO', 'PRODUCTO', 'CANTIDAD', 'UM', 'FECHA PROGRAMADA INGRESO', 'PROVEEDOR', 'ESTADO', 'OBSERVACIONES', 'ORDEN']
     const headerRow = ws.getRow(filaHeader)
     columnas.forEach((c, i) => {
       const cell = headerRow.getCell(i + 1)
@@ -91,6 +91,8 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
           : r.rechazoPend ? 'Reposición por rechazo de calidad'
           : (r.cant_ingresada || 0) > 0 ? `Ingreso parcial: ${(r.cant_ingresada || 0).toLocaleString('en-US')}${r.fecha_real_ingreso ? ' el ' + fdate(r.fecha_real_ingreso) : ''}`
           : r.fecha_confirmada ? 'Fecha confirmada por proveedor' : null,
+        // Incluye las importaciones (OI), no solo las OC locales.
+        `${r.origen === 'Importado' ? 'OI' : 'OC'} ${r.oc}`,
       ]
       const est = row.getCell(7)
       est.font = { bold: true, color: { argb: r.pendiente ? 'FF9C5700' : 'FF1E6B3A' } }
@@ -99,7 +101,7 @@ export async function exportarCuadroAlmacen(rows, mesesSel) {
 
     ws.columns = [
       { width: 16 }, { width: 42 }, { width: 14 },
-      { width: 10 }, { width: 22 }, { width: 26 }, { width: 14 }, { width: 34 },
+      { width: 10 }, { width: 22 }, { width: 26 }, { width: 14 }, { width: 34 }, { width: 16 },
     ]
     ws.getColumn(3).numFmt = '#,##0'
     ws.getColumn(5).numFmt = 'dd/mm/yyyy'
