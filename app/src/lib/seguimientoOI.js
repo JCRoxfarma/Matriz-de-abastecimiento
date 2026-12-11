@@ -22,6 +22,10 @@ export function calcularEtapa(seg, row) {
   // OI anulada (Orden Anulada desde el panel): ya no sigue ninguna etapa.
   if (row && row.estado_gestion === 'Orden Anulada') return 10
   if (row && (row.fecha_real_ingreso || (!row.abierto && row.cant_ingresada > 0))) return 9
+  // Si ya ingreso algo (aunque sea parcial), la carga ya esta en almacen:
+  // se muestra en la etapa Ingreso aunque no se hayan marcado los pasos
+  // anteriores del panel.
+  if (row && (row.cant_ingresada || 0) > 0) return 8
   if (!seg) return 1
   const inc = seg.incoterm
   if (!seg.fecha_disponibilidad) return 1
