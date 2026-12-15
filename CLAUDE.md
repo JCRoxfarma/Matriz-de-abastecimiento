@@ -329,7 +329,8 @@ desde Supabase Authentication → Users, y después se le agrega una fila en
     conectores Microsoft 365 y Supabase; instrucción en
     `docs/tarea-ingresos-pt.md`) lee los correos y los carga; la app, al
     abrirla un editor, reparte los ingresos nuevos de PT en sus entregas
-    (`sincronizarIngresosPT` en `importer.js`). Ej.: OC 2600001320 E01,
+    (`sincronizarIngresosPT` en `importer.js`), y desde el 15/12/2026 también
+    al volver a la pestaña de la app (como mucho cada 2 minutos), sin recargar. Ej.: OC 2600001320 E01,
     2,366 de 2,500, cerrada dentro de tolerancia el 18/11.
 - Sección "Gasto por proveedor" en Indicadores (Pareto, gasto vs OTIF,
   subidas de precio, proveedor único) y/o informe de estrategias: se

@@ -122,16 +122,31 @@ export default function App() {
   useEffect(() => {
     if (!sesion || perfil?.rol !== 'editor') return
     let vigente = true
-    ;(async () => {
+    let enCurso = false
+    let ultima = 0
+    const sincronizar = async () => {
+      if (enCurso) return
+      enCurso = true
+      ultima = Date.now()
       try {
         const data = await fetchAll('programacion_oc', '*')
         const recalculadas = await sincronizarIngresos(data)
         if (recalculadas && vigente) cargar()
       } catch (e) {
         console.error('No se pudieron repartir los ingresos leídos de los correos:', e)
+      } finally {
+        enCurso = false
       }
-    })()
-    return () => { vigente = false }
+    }
+    sincronizar()
+    // Al volver a la pestaña (dic-2026): ABA carga ingresos nuevos a las
+    // 6:52 a. m. y 1:32 p. m.; si la app quedo abierta desde antes, se
+    // reparten al regresar, sin recargar. Como mucho una vez cada 2 min.
+    const alVolver = () => {
+      if (document.visibilityState === 'visible' && Date.now() - ultima > 120000) sincronizar()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vigente = false; document.removeEventListener('visibilitychange', alVolver) }
   }, [sesion?.user?.id, perfil?.rol])
 
   // Con ~500 filas, filtrar y redibujar la tabla en cada tecla se siente
