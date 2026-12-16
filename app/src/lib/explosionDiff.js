@@ -47,7 +47,7 @@ export function horizonteComparacion(filasAnterior, filasActual) {
 export function compararExplosiones(filasAnterior, filasActual) {
   const anterior = agruparPorCodigo(filasAnterior)
   const actual = agruparPorCodigo(filasActual)
-  const { comunes, nuevos } = horizonteComparacion(filasAnterior, filasActual)
+  const { comunes, nuevos, salieron } = horizonteComparacion(filasAnterior, filasActual)
   const setComunes = new Set(comunes)
   const todosLosCodigos = new Set([...anterior.keys(), ...actual.keys()])
 
@@ -80,8 +80,12 @@ export function compararExplosiones(filasAnterior, filasActual) {
     else if (variacionAbs < 0) categoria = 'disminucion'
     else categoria = 'sin_cambio'
 
+    const consumoAnteriorSalieron = matAnterior ? sumaMeses(matAnterior, salieron) : 0
+    const observacion = explicarCambio({ categoria, meses, comunes, salieron, consumoAnteriorTotal, consumoActualTotal, consumoAnteriorSalieron })
+
     filas.push({
       codigo,
+      observacion,
       descripcion: base.descripcion,
       grupo: base.grupo,
       cliente: base.cliente,
@@ -110,4 +114,56 @@ export function compararExplosiones(filasAnterior, filasActual) {
   })
 
   return filas
+}
+
+// Observacion en palabras simples (dic-2026, pedido de Johany): de donde
+// sale la variacion. Junta los cambios mes a mes y reconoce dos casos que
+// no son un cambio real de consumo: un lote que se corrio a un mes vecino
+// (sube en uno y baja lo mismo en el otro) y un lote que estaba en un mes
+// que ya salio de la comparacion y paso a un mes que si se compara.
+const n0 = n => Math.round(n).toLocaleString('en-US')
+const mesObs = s => new Date(s + 'T00:00:00').toLocaleDateString('es-PE', { month: 'short', year: '2-digit' }).replace('.', '')
+const rangoObs = m => m.length === 1 ? mesObs(m[0]) : `${mesObs(m[0])} a ${mesObs(m[m.length - 1])}`
+const distanciaMeses = (a, b) => {
+  const [ya, ma] = a.split('-').map(Number)
+  const [yb, mb] = b.split('-').map(Number)
+  return Math.abs((yb - ya) * 12 + (mb - ma))
+}
+
+export function explicarCambio({ categoria, meses, comunes, salieron, consumoAnteriorTotal, consumoActualTotal, consumoAnteriorSalieron }) {
+  if (categoria === 'nuevo') return 'No estaba en la explosión anterior.'
+  if (categoria === 'desaparecido') return 'Ya no aparece en la explosión nueva.'
+  if (categoria === 'sin_cambio' || !comunes.length) return ''
+
+  const cambios = meses.filter(m => m.comparable && m.variacion !== 0).map(m => ({ ...m, usado: false }))
+  const partes = []
+  // Lote corrido a un mes vecino (hasta 2 meses): sube y baja lo mismo.
+  for (const a of cambios) {
+    if (a.usado) continue
+    const b = cambios.find(c => !c.usado && c !== a && c.variacion === -a.variacion && distanciaMeses(a.mes, c.mes) <= 2)
+    if (!b) continue
+    a.usado = b.usado = true
+    const [de, a2] = a.variacion < 0 ? [a, b] : [b, a]
+    partes.push(`lote de ${n0(Math.abs(a.variacion))} se corrió de ${mesObs(de.mes)} a ${mesObs(a2.mes)} (no cambia el total)`)
+  }
+  // Lote que estaba en un mes que ya salio y paso al primer mes comparado.
+  let corridoDesdeSalida = false
+  if (consumoAnteriorSalieron > 0) {
+    const primero = cambios.find(c => !c.usado && c.variacion > 0 && c.variacion <= consumoAnteriorSalieron)
+    if (primero) {
+      primero.usado = true
+      corridoDesdeSalida = true
+      partes.push(`${n0(primero.variacion)} que estaba en ${rangoObs(salieron)} (mes que ya salió de la comparación) pasó a ${mesObs(primero.mes)}`)
+    }
+  }
+  for (const c of cambios) {
+    if (c.usado) continue
+    partes.push(`${c.variacion > 0 ? 'sube' : 'baja'} ${n0(Math.abs(c.variacion))} en ${mesObs(c.mes)}`)
+  }
+
+  const base = `Suma ${rangoObs(comunes)}: antes ${n0(consumoAnteriorTotal)}, ahora ${n0(consumoActualTotal)}.`
+  const igualContandoSalida = corridoDesdeSalida && consumoAnteriorTotal + consumoAnteriorSalieron === consumoActualTotal
+  const aviso = igualContandoSalida ? ' No es aumento real: el consumo total es el mismo, solo se movió de mes.' : ''
+  const detalle = partes.length ? ' ' + partes.join('; ').replace(/^./, x => x.toUpperCase()) + '.' : ''
+  return base + detalle + aviso
 }

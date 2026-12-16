@@ -46,6 +46,7 @@ export async function exportarConsumos(filas, { horizonte, archivoActual, archiv
     { t: 'Variación %', w: 12 }, { t: 'Cambio', w: 15 },
   ]
   if (hayNuevos) cols.push({ t: `Meses nuevos (${rango(horizonte.nuevos)})`, w: 22 })
+  cols.push({ t: 'Observación', w: 90 })
   encabezado(ws, cols, 'Comparación de consumos: explosión anterior vs nueva', sub)
   for (const f of filas) {
     const fila = [
@@ -54,7 +55,9 @@ export async function exportarConsumos(filas, { horizonte, archivoActual, archiv
       f.variacionPct == null ? null : f.variacionPct / 100, CAT_LABEL[f.categoria] || '',
     ]
     if (hayNuevos) fila.push(f.consumoMesesNuevos || 0)
-    ws.addRow(fila)
+    fila.push(f.observacion || '')
+    const r = ws.addRow(fila)
+    r.getCell(fila.length).alignment = { wrapText: true, vertical: 'top' }
   }
   ;[5, 6, 7].concat(hayNuevos ? [10] : []).forEach(i => { ws.getColumn(i).numFmt = '#,##0' })
   ws.getColumn(8).numFmt = '0.0%'

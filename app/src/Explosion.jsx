@@ -476,13 +476,17 @@ export default function Explosion({ esEditor }) {
                             <td className="num">{fmt(f.consumoActualTotal)}</td>
                             <td className="num">{signo(f.variacionAbs)}{fmt(f.variacionAbs)}</td>
                             <td className="num">{f.variacionPct == null ? '' : `${signo(f.variacionPct)}${f.variacionPct}%`}</td>
-                            <td><span className={`tag ${CAT_TAG[f.categoria]}`}>{CAT_LABEL[f.categoria]}</span></td>
+                            <td>
+                              <span className={`tag ${CAT_TAG[f.categoria]}`}>{CAT_LABEL[f.categoria]}</span>
+                              {f.observacion?.includes('No es aumento real') && <span className="tag t-amb" style={{ marginLeft: 6 }} title={f.observacion}>Solo se movió de mes</span>}
+                            </td>
                             {horizonte.nuevos.length > 0 && <td className="num">{f.consumoMesesNuevos > 0 ? fmt(f.consumoMesesNuevos) : <span className="dim">0</span>}</td>}
                           </tr>
                           {expandido === f.codigo && (
                             <tr>
                               <td></td>
                               <td colSpan={horizonte.nuevos.length > 0 ? 10 : 9}>
+                                {f.observacion && <div className="pct" style={{ margin: '0 0 8px' }}>Observación: {f.observacion}</div>}
                                 {detalleMeses(f)}
                                 {f.revisarVersion && <div className="pct" style={{ marginTop: 8 }}>Clientes: {f.cliente}</div>}
                                 {(f.version1 || f.version2 || f.version3) && (
