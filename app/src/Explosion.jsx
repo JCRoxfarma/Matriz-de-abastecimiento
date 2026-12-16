@@ -9,6 +9,7 @@ import StockButton from './StockButton'
 import LeadTimeConfig from './LeadTimeConfig'
 import { obtenerLeadTimes, TIPO_LABEL } from './lib/leadTime'
 import Icono from './Icono'
+import { exportarConsumos } from './lib/exportarConsumos'
 
 const fechaHora = s => s ? new Date(s).toLocaleString('es-PE', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
 const mesLabel = s => s ? new Date(s + 'T00:00:00').toLocaleDateString('es-PE', { month: 'long', year: 'numeric' }) : ''
@@ -425,6 +426,10 @@ export default function Explosion({ esEditor }) {
                   <span className="expl-conteo">
                     {fmt(filasConsumos.length)} materiales
                     <button className={`btn ${soloCambios ? 'act' : ''}`} onClick={() => setSoloCambios(v => !v)}>Solo con cambios</button>
+                    <button className="btn" disabled={!filasConsumos.length}
+                      onClick={() => exportarConsumos(filasConsumos, { horizonte, archivoActual: snaps.actual?.archivo, archivoAnterior: snaps.anterior?.archivo }).catch(e => alert('No se pudo descargar: ' + e.message))}>
+                      <Icono nombre="excel" tam={16} /> Descargar Excel
+                    </button>
                   </span>
                   <button className="btn-link" onClick={limpiar}>Limpiar filtros</button>
                 </div>
