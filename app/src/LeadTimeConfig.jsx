@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { TIPOS, TIPO_LABEL, guardarLeadTimeTipo, guardarLeadTimeMaterial } from './lib/leadTime'
+import { exportarLeadTime } from './lib/exportarLeadTime'
+import Icono from './Icono'
 
 // Campo de dias que guarda al salir del cuadro (o con Enter), no en cada
 // tecla. Vacio = sin valor.
@@ -127,6 +129,9 @@ export default function LeadTimeConfig({ filas, leadTimes, esEditor, onCambio })
             <option value="Importado">Importado</option>
           </select>
           <span className="count">{codigos.length} materiales</span>
+          <button className="btn" disabled={!codigos.length} onClick={() => exportarLeadTime(codigos, leadTimes).catch(e => alert('No se pudo descargar: ' + e.message))}>
+            <Icono nombre="excel" tam={16} /> Descargar Excel
+          </button>
         </div>
         <div className="scroll">
           <table className="expl-mini">
