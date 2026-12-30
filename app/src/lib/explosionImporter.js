@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx'
 import { supabase } from './supabaseClient'
 import { insertInBatches, fetchAll, esRechazado } from './importer'
-import { CERRADAS } from './derive'
+import { CERRADAS, cierraPorToleranciaOI } from './derive'
 
 // El texto de los encabezados de mes trae el año y cambia cada ciclo (ej.
 // "AGO.2026" o "AGOSTO 2026"), pero las tres primeras letras alcanzan para
@@ -299,7 +299,7 @@ export async function obtenerMaterialesDeSnapshot(snapshotId) {
 export async function obtenerOcPorSku(codigos) {
   const m = new Map()
   if (!codigos.length) return m
-  const data = await fetchAll('programacion_oc', 'oc,sku,cant_programada,ajuste_cantidad,cant_ingresada,fecha_programada_ingreso,fecha_confirmada,estado_gestion,origen,tipo_documento,fecha_emision_oc', q => q.in('sku', codigos))
+  const data = await fetchAll('programacion_oc', 'id_entrega,oc,sku,proveedor,cant_programada,ajuste_cantidad,cant_ingresada,cant_rechazada,desmedro,fecha_programada_ingreso,fecha_confirmada,estado_gestion,origen,tipo_documento,fecha_emision_oc', q => q.in('sku', codigos))
   for (const row of data) {
     if (!m.has(row.sku)) m.set(row.sku, { saldoPendiente: 0, fechaProgramada: null, entregas: [], origen: null, fechaUltimaCompra: null })
     const acc = m.get(row.sku)
@@ -315,12 +315,15 @@ export async function obtenerOcPorSku(codigos) {
     }
     // Mismo saldo que se ve en Seguimiento OC / OI (ver enrich en
     // derive.js): incluye el ajuste excepcional de cantidad, que el saldo
-    // guardado en la base no tiene.
-    const saldo = Math.max(0, (row.cant_programada || 0) + (row.ajuste_cantidad || 0) - (row.cant_ingresada || 0))
-    if (saldo <= 0 || CERRADAS.includes(row.estado_gestion)) continue
+    // guardado en la base no tiene. El desmedro cuenta como recibido, y una
+    // OI con 90% recibido ya esta cerrada: no va a llegar mas.
+    const programado = (row.cant_programada || 0) + (row.ajuste_cantidad || 0)
+    const recibido = (row.cant_ingresada || 0) + (row.desmedro ? row.cant_rechazada || 0 : 0)
+    const saldo = Math.max(0, programado - recibido)
+    if (saldo <= 0 || CERRADAS.includes(row.estado_gestion) || cierraPorToleranciaOI(row, programado, recibido)) continue
     acc.saldoPendiente += saldo
     const fechaEfectiva = row.fecha_confirmada || row.fecha_programada_ingreso
-    acc.entregas.push({ oc: row.oc, saldo, fecha: fechaEfectiva })
+    acc.entregas.push({ id: row.id_entrega, oc: row.oc, proveedor: row.proveedor, origen, saldo, fecha: fechaEfectiva })
     if (fechaEfectiva) {
       if (!acc.fechaProgramada || fechaEfectiva < acc.fechaProgramada) {
         acc.fechaProgramada = fechaEfectiva
@@ -330,22 +333,22 @@ export async function obtenerOcPorSku(codigos) {
   return m
 }
 
-// El stock que trae la explosion es una foto fija del dia que se armo el
-// archivo (fecha_corte). Un ingreso que llega despues de esa fecha ya deja
-// de contar como "OC pendiente" (obtenerOcPorSku), pero el stock del
-// archivo todavia no lo tiene -- sin esto, esas unidades parecian
-// esfumarse hasta que Johany suba una explosion mas nueva. Se suma por
-// separado desde ingresos_sistema, que si se actualiza con cada Excel que
-// ella sube.
-export async function obtenerIngresosPosterioresA(codigos, fechaCorte) {
+// El stock (de la explosion o del sistema) es una foto fija de su fecha. Un
+// ingreso que llega despues ya deja de contar como "OC pendiente"
+// (obtenerOcPorSku), pero ese stock todavia no lo tiene: sin esto, esas
+// unidades parecian esfumarse. Devuelve codigo -> [{ fecha, cantidad }]
+// con todo lo que entro despues de "desde"; calcularCompraSugerida toma
+// solo lo posterior a la fecha del stock que use para cada material.
+export async function obtenerIngresosPosterioresA(codigos, desde) {
   const m = new Map()
-  if (!codigos.length || !fechaCorte) return m
+  if (!codigos.length || !desde) return m
   const data = await fetchAll('ingresos_sistema', 'codigo,cantidad_ingresada,fecha_ingreso,estado_ingreso_sistema',
-    q => q.in('codigo', codigos).gt('fecha_ingreso', fechaCorte))
+    q => q.in('codigo', codigos).gt('fecha_ingreso', desde))
   for (const row of data) {
     // Un lote rechazado por Calidad sale del almacen: no suma stock.
     if (esRechazado(row)) continue
-    m.set(row.codigo, (m.get(row.codigo) || 0) + (row.cantidad_ingresada || 0))
+    if (!m.has(row.codigo)) m.set(row.codigo, [])
+    m.get(row.codigo).push({ fecha: row.fecha_ingreso, cantidad: row.cantidad_ingresada || 0 })
   }
   return m
 }

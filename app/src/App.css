@@ -655,3 +655,30 @@ a.btn-sm{text-decoration:none;display:inline-flex;align-items:center}
 /* Pie de ABA */
 .aba-pie{margin:26px 4px 0;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);text-align:center;line-height:1.5}
 .aba-pie b{color:var(--acc);font-weight:700;letter-spacing:.4px}
+
+/* Alertas de cobertura (dic-2026): aviso al abrir la app y pestana Alertas */
+.tab-n{font-size:11px;font-weight:600;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;margin-left:2px}
+.aviso-cob{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:14px 18px;border-radius:14px;background:var(--redbg);border:1px solid #f2cdca;color:var(--red)}
+.aviso-cob.suave{background:var(--ambbg);border-color:#f0ddbd;color:var(--amb)}
+.aviso-cob-t{flex:1;min-width:240px;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--ink2)}
+.aviso-cob-t b{font-size:14.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aviso-cob-t b .tag{background:var(--red);color:#fff}
+.aviso-cob-st{color:var(--amb)}
+.expl-fuentes b.viejo{color:var(--amb)}
+.alr-l{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.alr-st{margin:0;cursor:default}
+.alr-st .ico{vertical-align:-3px;margin-right:4px}
+.alr h3{margin-bottom:3px}
+.alr-n{display:inline-block;margin-left:5px;font-size:11.5px;border-radius:10px;padding:1px 8px;background:var(--blubg);color:var(--blu)}
+.alr.rojo .alr-n{background:var(--redbg);color:var(--red)}
+.alr.ambar .alr-n{background:var(--ambbg);color:var(--amb)}
+.alr-ay{margin:0 0 10px;white-space:normal}
+.alr-t td{vertical-align:top}
+.alr-t .alr-h{white-space:normal;min-width:230px;line-height:1.5}
+.alr .btn-link{margin-top:10px}
+.cob{min-width:130px}
+.cob-b{position:relative;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:5px 0 4px}
+.cob-b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.cob-b .oc{background:#a9c6e8}
+.cob-b .st{background:var(--acc)}
+.cob span{font-size:11.5px;color:var(--ink2);white-space:nowrap}

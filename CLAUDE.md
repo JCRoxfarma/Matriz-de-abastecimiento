@@ -250,6 +250,30 @@ sus OI) y los correos solo ven las líneas de su espacio. El Excel de OC
 programadas y el reporte de stock son los mismos para los dos (la app
 separa). Si se agrega otro proveedor de PT, se suma a `PROV_PT`.
 
+## Alertas de cobertura ME (30/12/2026)
+
+Pedido de Johany: que la app alerte, no que solo muestre. Al abrir material
+de empaque sale un aviso en todas las pestañas (`AvisoAlertas.jsx`) y un
+número rojo en Explosión de materiales, cuya primera pestaña es **Alertas**
+(`AlertasCobertura.jsx`). Cálculo en `lib/coberturaME.js` (funciones puras);
+la carga compartida está en `lib/explosionDatos.js`.
+
+- **Stock usado:** el más reciente entre el del sistema (`stock_diario`) y el
+  de la explosión (`fecha_corte`), más los ingresos posteriores a esa fecha.
+  Antes mandaba siempre el del sistema aunque fuera viejo y no se sumaban
+  los ingresos (inflaba las compras: 186 en vez de 62). Con más de 7 días
+  avisa que hay que actualizarlo.
+- **Cobertura** en meses desde el mes siguiente, solo stock y con órdenes.
+  Objetivo: 2.5 meses grupos 1 y 2, 2 meses grupos 3 y 4.
+- **Niveles:** no cubre el próximo mes; depende de una orden que llega ese
+  mismo mes; cobertura baja (se corta antes del objetivo).
+- **Órdenes por reajustar:** cada entrega pendiente contra la fecha en que
+  se necesita (día 10 del mes anterior a fabricar): reclamar, adelantar,
+  pedir fecha, postergar o reducir. Solo sugiere, no cambia datos.
+- "Nuevos desde tu última visita" se guarda en el navegador (localStorage).
+- Las OI con 90% recibido y el desmedro ya no cuentan como pendientes en la
+  explosión, igual que en Seguimiento OI.
+
 ## Indicadores (noviembre 2026)
 
 Pestaña **Indicadores** (`app/src/Indicadores.jsx`), visible para todos.

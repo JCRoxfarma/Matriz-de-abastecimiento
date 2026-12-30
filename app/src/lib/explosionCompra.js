@@ -4,6 +4,7 @@
 // hay, y para cuando hay que emitir la OC segun el lead time del material.
 
 import { detectarTipo } from './leadTime'
+import { analizarCobertura, fuenteDeStock, nivelDeAlerta } from './coberturaME'
 
 function mermaPorGrupo(grupo) {
   if (grupo === 1 || grupo === 2) return 10
@@ -105,7 +106,10 @@ function mesFabricacionEfectivo(mesFabOriginal, fechaReqOriginal, meses) {
 const DIAS_PEDIR_YA = 7
 const DIAS_PEDIR_PRONTO = 30
 
+// ingresosPorSku: codigo -> [{ fecha, cantidad }], ingresos aprobados o en
+// espera (los rechazados no entran). stockDiario: { mapa, fecha } o null.
 export function calcularCompraSugerida(filas, ocPorSku, ingresosPorSku = new Map(), fechaCorte = null, stockDiario = null, leadTimes = null) {
+  const fuente = fuenteDeStock(stockDiario?.fecha, fechaCorte)
   const hoy = new Date()
   hoy.setHours(0, 0, 0, 0)
   const hoyIso = iso(hoy)
@@ -118,14 +122,15 @@ export function calcularCompraSugerida(filas, ocPorSku, ingresosPorSku = new Map
     const futuros = mesesPorPlanificar(f.meses)
     const necesidad = necesidadHastaCobertura(futuros, mesesCobertura)
     const oc = ocPorSku.get(f.codigo) || { saldoPendiente: 0, fechaProgramada: null, entregas: [], origen: null }
-    const stockDiarioEntry = stockDiario?.get(f.codigo) || null
-    // El stock que trae la explosion queda congelado en la fecha del
-    // archivo (fecha_corte): si una OC ingresa despues de esa fecha, deja
-    // de contar como "pendiente" pero el stock del archivo todavia no la
-    // tiene. Se suma aparte lo que ya ingreso a almacen despues del corte,
-    // salvo que haya stock del sistema (ese ya esta al dia).
-    const ingresosPosterioresAlCorte = stockDiarioEntry ? 0 : (ingresosPorSku.get(f.codigo) || 0)
-    const stock = stockDiarioEntry ? stockDiarioEntry.total : ((f.stock || 0) + ingresosPosterioresAlCorte)
+    const stockDiarioEntry = fuente.fuente === 'sistema' ? stockDiario.mapa.get(f.codigo) || null : null
+    // Cualquier stock es una foto de su fecha: si una OC ingresa despues,
+    // deja de contar como "pendiente" pero el stock todavia no la tiene. Se
+    // suma aparte lo que ingreso despues de la fecha del stock usado (antes
+    // no se sumaba con el stock del sistema, y se perdian esas unidades).
+    const fechaBase = stockDiarioEntry ? stockDiario.fecha : fechaCorte
+    const ingresosPosterioresAlCorte = !fechaBase ? 0 : (ingresosPorSku.get(f.codigo) || [])
+      .reduce((a, i) => a + (i.fecha > fechaBase ? i.cantidad : 0), 0)
+    const stock = (stockDiarioEntry ? stockDiarioEntry.total || 0 : f.stock || 0) + ingresosPosterioresAlCorte
 
     const faltanteReal = Math.max(0, necesidad - stock - oc.saldoPendiente)
     // La merma se aplica sobre lo que de verdad falta comprar, no sobre
@@ -205,8 +210,13 @@ export function calcularCompraSugerida(filas, ocPorSku, ingresosPorSku = new Map
       pedidoTardio = diasAnticipacion < 0
     }
 
+    const cobertura = analizarCobertura({ futuros, stock, entregas: oc.entregas, mesesObjetivo: mesesCobertura, hoy: hoyIso })
+    const conCobertura = { ...cobertura, mesesFuturos: futuros.map(m => m.mes), mesesCobertura }
+
     return {
       ...f,
+      ...conCobertura,
+      nivelAlerta: nivelDeAlerta(conCobertura),
       mesFabricacionProximo: mesFab,
       fechaRequeridaIngreso,
       mermaPct,

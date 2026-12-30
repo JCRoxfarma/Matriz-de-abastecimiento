@@ -13,6 +13,8 @@ import StockPT from './StockPT'
 import CoberturaPT from './CoberturaPT'
 import { sincronizarIngresos } from './lib/importer'
 import Explosion from './Explosion'
+import AvisoAlertas from './AvisoAlertas'
+import { cargarDatosExplosion, calcularFilas, calcularAlertas } from './lib/explosionDatos'
 import Indicadores from './Indicadores'
 import SeguimientoOI from './SeguimientoOI'
 import VerConfirmaciones from './VerConfirmaciones'
@@ -149,6 +151,27 @@ export default function App() {
     return () => { vigente = false; document.removeEventListener('visibilitychange', alVolver) }
   }, [sesion?.user?.id, perfil?.rol])
 
+  // Dos espacios separados (Johany, nov-2026): Material de empaque y
+  // Producto terminado. Cada uno con su color, sus pestanas y SOLO sus
+  // datos; no hay vista "Todos" para que nunca se crucen. Se recuerda en
+  // este navegador.
+  const [espacio, setEspacioSt] = useState(() => { try { return localStorage.getItem('espacio') === 'PT' ? 'PT' : 'ME' } catch { return 'ME' } })
+
+  // Alertas de cobertura (30/12/2026, pedido de Johany): se calculan al
+  // abrir la app y cada vez que se recargan las OC (importar, ingresos
+  // nuevos), no solo al entrar a Explosion. Esa pantalla tambien las pasa
+  // por onAlertas cuando se sube stock, explosion o cambia un lead time.
+  const [alertas, setAlertas] = useState(null)
+  const interno = perfil?.rol === 'editor' || perfil?.rol === 'lector'
+  useEffect(() => {
+    if (!sesion || !interno || loading || espacio !== 'ME') return
+    let vigente = true
+    cargarDatosExplosion()
+      .then(r => { if (vigente && r.datos) setAlertas(calcularAlertas(r.datos, calcularFilas(r.datos, r.leadTimes))) })
+      .catch(e => console.error('No se pudieron calcular las alertas de cobertura:', e))
+    return () => { vigente = false }
+  }, [sesion?.user?.id, interno, loading, espacio])
+
   // Con ~500 filas, filtrar y redibujar la tabla en cada tecla se siente
   // trabado. Se espera un momento sin escribir antes de aplicar la
   // busqueda, para que el cuadro de texto responda al instante.
@@ -161,11 +184,6 @@ export default function App() {
     setRows(prev => withEntregas(prev.map(r => r.id_entrega === id ? enrich({ ...r, ...patch }) : r).map(r => ({ ...r }))))
   }
 
-  // Dos espacios separados (Johany, nov-2026): Material de empaque y
-  // Producto terminado. Cada uno con su color, sus pestanas y SOLO sus
-  // datos; no hay vista "Todos" para que nunca se crucen. Se recuerda en
-  // este navegador.
-  const [espacio, setEspacioSt] = useState(() => { try { return localStorage.getItem('espacio') === 'PT' ? 'PT' : 'ME' } catch { return 'ME' } })
   const categoria = espacio === 'PT' ? 'Producto terminado' : 'Material de empaque'
   const PESTANAS = espacio === 'PT'
     ? [['oc', 'Seguimiento OC', 'caja'], ['oi', 'Seguimiento OI', 'portapapeles'], ['stockpt', 'Stock PT', 'capas'], ['cobpt', 'Cobertura PT', 'calendario'], ['indicadores', 'Indicadores', 'grafico'], ['archivos', 'Archivos', 'carpeta']]
@@ -370,11 +388,14 @@ export default function App() {
         {PESTANAS.map(([id, lb, ic]) => (
           <button key={id} className={`tab ${vistaOk === id ? 'act' : ''}`} onClick={() => setVista(id)}>
             <Icono nombre={ic} tam={17} /> {lb}
+            {id === 'explosion' && alertas?.criticos.length > 0 && <span className="tab-n" title="Materiales que no cubren el próximo mes">{alertas.criticos.length}</span>}
           </button>
         ))}
       </nav>
 
-      {vistaOk === 'oi' ? <SeguimientoOI key={espacio} categoria={categoria} /> : vistaOk === 'explosion' ? <Explosion esEditor={esEditor} /> : vistaOk === 'stockpt' ? <StockPT rows={rowsCat} /> : vistaOk === 'cobpt' ? <CoberturaPT rows={rowsCat} /> : vistaOk === 'indicadores' ? <Indicadores key={espacio} rows={rowsCat} categoria={categoria} /> : vistaOk === 'archivos' ? <Archivos esEditor={esEditor} espacio={espacio} onImportado={cargar} /> : <>
+      {espacio === 'ME' && vistaOk !== 'explosion' && alertas && <AvisoAlertas alertas={alertas} onVer={() => setVista('explosion')} />}
+
+      {vistaOk === 'oi' ? <SeguimientoOI key={espacio} categoria={categoria} /> : vistaOk === 'explosion' ? <Explosion esEditor={esEditor} onAlertas={setAlertas} /> : vistaOk === 'stockpt' ? <StockPT rows={rowsCat} /> : vistaOk === 'cobpt' ? <CoberturaPT rows={rowsCat} /> : vistaOk === 'indicadores' ? <Indicadores key={espacio} rows={rowsCat} categoria={categoria} /> : vistaOk === 'archivos' ? <Archivos esEditor={esEditor} espacio={espacio} onImportado={cargar} /> : <>
       {err && <div className="empty">No se pudo cargar la base: {err}</div>}
       {loading ? <div className="empty">Cargando...</div> : (
         <>

@@ -1,9 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { fmt, fdate } from './lib/derive'
-import { obtenerSnapshotsActuales, obtenerMaterialesDeSnapshot, obtenerOcPorSku, obtenerIngresosPosterioresA } from './lib/explosionImporter'
-import { compararExplosiones, horizonteComparacion } from './lib/explosionDiff'
-import { calcularCompraSugerida } from './lib/explosionCompra'
-import { obtenerStockDiario } from './lib/stockImporter'
+import { cargarDatosExplosion, calcularFilas, calcularAlertas } from './lib/explosionDatos'
+import AlertasCobertura from './AlertasCobertura'
 import ExplosionButton from './ExplosionButton'
 import StockButton from './StockButton'
 import LeadTimeConfig from './LeadTimeConfig'
@@ -46,6 +44,7 @@ const ordenUrgencia = (a, b) => {
 const URGENTES = ['quiebre', 'no_llega', 'oc_tarde', 'pedir_ya']
 
 const PESTANAS = [
+  { id: 'alertas', label: 'Alertas' },
   { id: 'resumen', label: 'Resumen' },
   { id: 'consumos', label: 'Comparar consumos' },
   { id: 'compras', label: 'Sugerencias de compra' },
@@ -56,7 +55,7 @@ const signo = n => n > 0 ? '+' : ''
 const mesCorto = s => new Date(s + 'T00:00:00').toLocaleDateString('es-PE', { month: 'short', year: '2-digit' }).replace('.', '')
 const rangoMeses = meses => meses.length === 0 ? '' : meses.length === 1 ? mesCorto(meses[0]) : `${mesCorto(meses[0])} – ${mesCorto(meses[meses.length - 1])}`
 
-export default function Explosion({ esEditor }) {
+export default function Explosion({ esEditor, onAlertas }) {
   const [loading, setLoading] = useState(true)
   const [err, setErr] = useState(null)
   const [snaps, setSnaps] = useState({ actual: null, anterior: null })
@@ -64,7 +63,7 @@ export default function Explosion({ esEditor }) {
   const [leadTimes, setLeadTimes] = useState(null)
   const [expandido, setExpandido] = useState(null)
   const [stockInfo, setStockInfo] = useState(null)
-  const [pestana, setPestana] = useState('resumen')
+  const [pestana, setPestana] = useState('alertas')
   const [horizonte, setHorizonte] = useState({ comunes: [], nuevos: [], salieron: [] })
 
   const [qInput, setQInput] = useState('')
@@ -84,30 +83,12 @@ export default function Explosion({ esEditor }) {
     setLoading(true)
     setErr(null)
     try {
-      const [{ actual, anterior }, stockData, lt] = await Promise.all([
-        obtenerSnapshotsActuales(),
-        obtenerStockDiario(),
-        obtenerLeadTimes().catch(() => null),
-      ])
-      setLeadTimes(lt)
-      setSnaps({ actual, anterior })
-      setStockInfo(stockData)
-      if (actual && anterior) {
-        const [matActual, matAnterior] = await Promise.all([
-          obtenerMaterialesDeSnapshot(actual.id),
-          obtenerMaterialesDeSnapshot(anterior.id),
-        ])
-        setHorizonte(horizonteComparacion(matAnterior, matActual))
-        const comparadas = compararExplosiones(matAnterior, matActual)
-        const codigos = comparadas.map(f => f.codigo)
-        const [ocPorSku, ingresosPorSku] = await Promise.all([
-          obtenerOcPorSku(codigos),
-          obtenerIngresosPosterioresA(codigos, actual.fecha_corte),
-        ])
-        setDatos({ comparadas, ocPorSku, ingresosPorSku, fechaCorte: actual.fecha_corte, stockMapa: stockData?.mapa })
-      } else {
-        setDatos(null)
-      }
+      const r = await cargarDatosExplosion()
+      setLeadTimes(r.leadTimes)
+      setSnaps(r.snaps)
+      setStockInfo(r.stockInfo)
+      if (r.horizonte) setHorizonte(r.horizonte)
+      setDatos(r.datos)
     } catch (e) {
       setErr(e.message)
     } finally {
@@ -124,8 +105,12 @@ export default function Explosion({ esEditor }) {
   // Se recalcula aparte de la carga para que, al cambiar un lead time, la
   // tabla se actualice al instante sin volver a leer toda la explosion.
   const filas = useMemo(() => datos
-    ? calcularCompraSugerida(datos.comparadas, datos.ocPorSku, datos.ingresosPorSku, datos.fechaCorte, datos.stockMapa, leadTimes)
+    ? calcularFilas(datos, leadTimes)
     : null, [datos, leadTimes])
+  const alertas = useMemo(() => filas ? calcularAlertas(datos, filas) : null, [datos, filas])
+
+  // El aviso de arriba (App) muestra lo mismo que esta pantalla.
+  useEffect(() => { if (alertas) onAlertas?.(alertas) }, [alertas])
 
   // Igual que en Seguimiento OC: espera un momento sin escribir antes de
   // aplicar la busqueda, para que el cuadro de texto responda al instante.
@@ -263,7 +248,13 @@ export default function Explosion({ esEditor }) {
           <div className="expl-fuentes">
             {snaps.actual && <div><span>Explosión actual</span><b>{snaps.actual.archivo}</b><em>{fechaHora(snaps.actual.creado_en)}</em></div>}
             {snaps.anterior && <div><span>Comparada contra</span><b>{snaps.anterior.archivo}</b><em>{fechaHora(snaps.anterior.creado_en)}</em></div>}
-            {stockInfo && <div><span>Stock del sistema</span><b className="ok">{fdate(stockInfo.fecha)}</b></div>}
+            {alertas?.fechaStock && (
+              <div title="Se usa el stock más reciente entre el del sistema y el de la explosión, más lo que ingresó después.">
+                <span>Stock usado</span>
+                <b className={alertas.stockViejo ? 'viejo' : 'ok'}>{fdate(alertas.fechaStock)}</b>
+                <em>{stockInfo?.fecha === alertas.fechaStock ? 'del sistema' : 'de la explosión'}, más ingresos posteriores</em>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -284,10 +275,13 @@ export default function Explosion({ esEditor }) {
             {PESTANAS.map(p => (
               <button key={p.id} className={`expl-tab ${pestana === p.id ? 'act' : ''}`} onClick={() => { setExpandido(null); setPestana(p.id) }}>
                 {p.label}
+                {p.id === 'alertas' && alertas.criticos.length > 0 && <span className="expl-tab-n">{alertas.criticos.length}</span>}
                 {p.id === 'compras' && kpis.requierenCompra > 0 && <span className="expl-tab-n">{kpis.requierenCompra}</span>}
               </button>
             ))}
           </div>
+
+          {pestana === 'alertas' && <AlertasCobertura alertas={alertas} onVer={codigo => irA('compras', { codigo })} />}
 
           {pestana === 'resumen' && (
             <>
@@ -548,6 +542,7 @@ export default function Explosion({ esEditor }) {
                         <th>Tipo · origen</th>
                         <th className="num">Stock</th>
                         <th className="num">OC pendiente</th>
+                        <th className="num">Cobertura</th>
                         <th>Alcanza hasta</th>
                         <th className="num">Faltante</th>
                         <th className="num">Compra sugerida</th>
@@ -572,16 +567,18 @@ export default function Explosion({ esEditor }) {
                             </td>
                             <td className="num">
                               {fmt(f.stockEfectivo)}
-                              {f.usaStockDiario
-                                ? <div className="pct" style={{ margin: '2px 0 0', color: 'var(--grn)' }}>stock del sistema</div>
-                                : f.ingresosPosterioresAlCorte > 0 && (
-                                    <div className="pct" style={{ margin: '2px 0 0' }}>+{fmt(f.ingresosPosterioresAlCorte)} después del corte</div>
-                                  )}
+                              {f.ingresosPosterioresAlCorte > 0 && (
+                                <div className="pct" style={{ margin: '2px 0 0' }}>incluye {fmt(f.ingresosPosterioresAlCorte)} ingresados después</div>
+                              )}
                             </td>
                             <td className="num">
                               {fmt(f.ocPendiente)}
                               {f.ocEntregas.length === 1 && <div className="pct" style={{ margin: '2px 0 0' }}>OC {f.ocEntregas[0].oc}</div>}
                               {f.ocEntregas.length > 1 && <div className="pct" style={{ margin: '2px 0 0' }}>{f.ocEntregas.length} OC, ver detalle</div>}
+                            </td>
+                            <td className="num nw">
+                              {f.coberturaTotal == null ? <span className="dim">sin consumo</span> : <>{f.coberturaTotal} m</>}
+                              {f.coberturaTotal != null && f.ocPendiente > 0 && <div className="pct" style={{ margin: '2px 0 0' }}>{f.coberturaStock} m solo stock</div>}
                             </td>
                             <td className="nw">
                               {f.alcanzaHasta ? mesLabel(f.alcanzaHasta) : <span className="dim">-</span>}
@@ -609,7 +606,7 @@ export default function Explosion({ esEditor }) {
                           {expandido === f.codigo && (
                             <tr>
                               <td></td>
-                              <td colSpan={13}>
+                              <td colSpan={14}>
                                 <div className="pct" style={{ margin: '6px 0 4px', whiteSpace: 'normal' }}>{ESTADO_AYUDA[f.estadoAbastecimiento]}</div>
                                 <div className="pct" style={{ margin: '0 0 8px', whiteSpace: 'normal' }}>
                                   Grupo: {f.grupo ?? '-'} (cubre {f.mesesCobertura ?? 'todo el horizonte'}{f.mesesCobertura ? ' meses' : ''} desde el mes siguiente)
